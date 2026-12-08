@@ -10,6 +10,7 @@ This program builds the one-line upgrade from its own recipe data and
 prints exactly that line, nothing else, on stdout.
 """
 
+import os
 import sys
 
 # The recipe, as data: (ingredient, amount).
@@ -59,6 +60,24 @@ def receipt():
     return len(lines), comments, todos
 
 
+def write_entry(line):
+    """Hand the judge its file: entry.txt under MAKEFUN_OUTPUT_DIR.
+
+    The grader runs this program with MAKEFUN_OUTPUT_DIR=/output and
+    compares /output/entry.txt; without that variable (a local run) there
+    is no output directory to write to, so the file step is skipped and
+    the line still prints on stdout.
+    """
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not out_dir:
+        return None
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+    return path
+
+
 def main():
     line = build_line()
     assert "\n" not in line, "the entry must be a single line"
@@ -72,6 +91,9 @@ def main():
         f"{comments} comments, {todos} TODOs",
         file=sys.stderr,
     )
+    written = write_entry(line)
+    if written:
+        print(f"wrote {written}", file=sys.stderr)
     print(line)
 
 
